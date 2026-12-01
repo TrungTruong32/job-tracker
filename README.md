@@ -98,6 +98,25 @@ Configure them on the **Settings** page; any OpenAI-compatible endpoint works:
 
 API keys are encrypted with AES-256-GCM using `AI_KEY_SECRET` and only ever used on the server.
 
+## Claude (MCP)
+
+`/api/mcp` is a stateless MCP server (Streamable HTTP) so Claude Code can log and update applications.
+
+1. **Settings → Claude / API token → Tạo token** (workspace owner only). The token is shown once; the database keeps only
+   its sha256. Expiry 30 / 90 / 365 days, max 5 active tokens, revocable at any time.
+2. Copy the token, then store it as a user environment variable (reads the clipboard, so it stays out of shell history):
+   `[Environment]::SetEnvironmentVariable("JOB_TRACKER_TOKEN", (Get-Clipboard).Trim(), "User")`, and restart the terminal.
+3. Register it (single quotes keep `${JOB_TRACKER_TOKEN}` literal in `~/.claude.json`; Claude Code expands it on connect):
+   `claude mcp add --scope user --transport http job-tracker https://<domain>/api/mcp --header 'Authorization: Bearer ${JOB_TRACKER_TOKEN}'`
+
+Tools: `list_stages`, `list_cvs`, `find_applications`, `get_application`, `list_followups` (read) and
+`create_application`, `update_application`, `move_stage`, `add_event` (write). There is no delete tool.
+
+Security: each call re-checks that the token is active and its owner still owns the workspace and is on `ALLOWED_EMAILS`;
+60 calls per minute per token; requests with an `Origin` header (browsers) are refused; every call is written to
+`api_audit` (updates keep the previous values); events written through MCP show a "via Claude" badge. Code lives in
+`lib/mcp` (`core/` is pure and unit-tested, `supabase/` holds the only service-role queries, all filtered by workspace).
+
 ## Project layout
 
 ```

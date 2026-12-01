@@ -23,7 +23,7 @@ describe("TokenRequestSchema", () => {
 describe("claudeAddCommand", () => {
   it("keeps the token out of the command (single-quoted env reference)", () => {
     expect(claudeAddCommand("https://job-tracker-rose-iota.vercel.app/")).toBe(
-      "claude mcp add --scope user --transport http job-tracker https://job-tracker-rose-iota.vercel.app/api/mcp --header 'Authorization: Bearer ${JOB_TRACKER_TOKEN}'",
+      "claude mcp add --scope local --transport http job-tracker https://job-tracker-rose-iota.vercel.app/api/mcp --header 'Authorization: Bearer ${JOB_TRACKER_TOKEN}'",
     )
   })
 })

@@ -11,11 +11,12 @@ export const TokenRequestSchema = z.object({
 })
 
 /**
- * The command that registers the endpoint in Claude Code. Single quotes keep
+ * The command that registers the endpoint in Claude Code, for the current project only
+ * (local scope: never tied to a shared Claude account or synced). Single quotes keep
  * `${JOB_TRACKER_TOKEN}` literal, so the secret never lands in ~/.claude.json;
  * Claude Code expands it from the environment when it connects.
  */
 export function claudeAddCommand(baseUrl: string): string {
   const url = `${baseUrl.replace(/\/+$/, "")}/api/mcp`
-  return `claude mcp add --scope user --transport http job-tracker ${url} --header 'Authorization: Bearer \${JOB_TRACKER_TOKEN}'`
+  return `claude mcp add --scope local --transport http job-tracker ${url} --header 'Authorization: Bearer \${JOB_TRACKER_TOKEN}'`
 }

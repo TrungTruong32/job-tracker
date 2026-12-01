@@ -12,7 +12,7 @@ import { NativeSelect } from "@/components/ui/native-select"
 import type { ApiTokenRow } from "@/lib/data/queries"
 import { createApiToken, revokeApiToken } from "@/lib/data/token-actions"
 import { formatDate } from "@/lib/format"
-import { claudeAddCommand, TOKEN_DAYS } from "@/lib/mcp/token-request"
+import { mcpSetupCommand, TOKEN_DAYS } from "@/lib/mcp/token-request"
 
 function status(t: ApiTokenRow, now: number): { label: string; active: boolean } {
   if (t.revoked_at) return { label: "Đã thu hồi", active: false }
@@ -119,17 +119,31 @@ export function ApiTokensCard({ tokens, baseUrl }: { tokens: ApiTokenRow[]; base
         {secret ? (
           <div className="space-y-4">
             <p className="text-sm text-amber-700 dark:text-amber-400">
-              Token chỉ hiện một lần. Lưu vào biến môi trường JOB_TRACKER_TOKEN rồi đóng hộp thoại này.
+              Token chỉ hiện một lần. Làm đúng thứ tự dưới đây rồi mới đóng hộp thoại.
             </p>
-            <CopyField label="Token" value={secret} />
-            {/* Reads the clipboard, so the secret never lands in the shell history. */}
-            <CopyField
-              label="Bấm copy token ở trên, rồi chạy trong PowerShell"
-              value={'[Environment]::SetEnvironmentVariable("JOB_TRACKER_TOKEN", (Get-Clipboard).Trim(), "User")'}
-            />
-            <CopyField label="Thêm vào Claude Code" value={claudeAddCommand(baseUrl)} />
+            <ol className="list-decimal space-y-3 pl-5 text-sm">
+              <li className="space-y-1.5">
+                <p>
+                  Mở PowerShell <b>trong thư mục dự án</b> bạn dùng Claude Code, copy và chạy lệnh này. Lệnh không chứa token, và chỉ
+                  đăng ký cho thư mục đó (không gắn với tài khoản Claude).
+                </p>
+                <CopyField label="Lệnh cài đặt" value={mcpSetupCommand(baseUrl)} />
+              </li>
+              <li className="space-y-1.5">
+                <p>
+                  Khi PowerShell hỏi <code>Paste the Job Tracker token (hidden)</code>, copy token này, dán vào (màn hình không hiện gì) rồi
+                  Enter. Token được mã hoá bằng Windows DPAPI, chỉ tài khoản Windows này trên máy này đọc được.
+                </p>
+                <CopyField label="Token" value={secret} />
+              </li>
+              <li>Mở lại Claude Code trong thư mục đó.</li>
+            </ol>
+            <p className="text-xs text-muted-foreground">
+              Lần đầu trên máy mới: copy <code>scripts/mcp/setup.ps1</code> và <code>get-header.ps1</code> của repo vào{" "}
+              <code>%USERPROFILE%\.job-tracker\</code>.
+            </p>
             <Button className="w-full" onClick={close}>
-              Đã lưu, đóng
+              Đã lưu token, đóng
             </Button>
           </div>
         ) : (

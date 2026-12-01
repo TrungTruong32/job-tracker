@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { claudeAddCommand, TokenRequestSchema } from "./token-request"
+import { mcpSetupCommand, TokenRequestSchema } from "./token-request"
 
 describe("TokenRequestSchema", () => {
   it("defaults to 90 days and trims the name", () => {
@@ -20,10 +20,10 @@ describe("TokenRequestSchema", () => {
   })
 })
 
-describe("claudeAddCommand", () => {
-  it("keeps the token out of the command (single-quoted env reference)", () => {
-    expect(claudeAddCommand("https://job-tracker-rose-iota.vercel.app/")).toBe(
-      "claude mcp add --scope local --transport http job-tracker https://job-tracker-rose-iota.vercel.app/api/mcp --header 'Authorization: Bearer ${JOB_TRACKER_TOKEN}'",
+describe("mcpSetupCommand", () => {
+  it("runs the local setup script against this app, with no token in the command", () => {
+    expect(mcpSetupCommand("https://job-tracker-rose-iota.vercel.app/")).toBe(
+      String.raw`powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.job-tracker\setup.ps1" -Url https://job-tracker-rose-iota.vercel.app/api/mcp`,
     )
   })
 })

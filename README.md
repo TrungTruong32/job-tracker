@@ -104,10 +104,13 @@ API keys are encrypted with AES-256-GCM using `AI_KEY_SECRET` and only ever used
 
 1. **Settings → Claude / API token → Tạo token** (workspace owner only). The token is shown once; the database keeps only
    its sha256. Expiry 30 / 90 / 365 days, max 5 active tokens, revocable at any time.
-2. Copy the token, then store it as a user environment variable (reads the clipboard, so it stays out of shell history):
-   `[Environment]::SetEnvironmentVariable("JOB_TRACKER_TOKEN", (Get-Clipboard).Trim(), "User")`, and restart the terminal.
-3. Register it from the project folder you work in (local scope: this machine and folder only; single quotes keep `${JOB_TRACKER_TOKEN}` literal in `~/.claude.json`; Claude Code expands it on connect):
-   `claude mcp add --scope local --transport http job-tracker https://<domain>/api/mcp --header 'Authorization: Bearer ${JOB_TRACKER_TOKEN}'`
+2. Once per machine, copy `scripts/mcp/setup.ps1` and `scripts/mcp/get-header.ps1` to `%USERPROFILE%\.job-tracker\`.
+3. In PowerShell, from the project folder you use with Claude Code, run the command the dialog shows:
+   `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.job-tracker\setup.ps1" -Url https://<domain>/api/mcp`.
+   It asks for the token in a hidden prompt, stores it encrypted with Windows DPAPI (`token.dpapi`, readable only by this
+   Windows user), and registers `job-tracker` in **local scope** (this folder only, not tied to the Claude account) with
+   `get-header.ps1` as `headersHelper`, so the token is never in a command, an env var or `~/.claude.json`.
+4. Restart Claude Code. Claude Code asks before each MCP call unless allowed; keep the write tools out of `allow`.
 
 Tools: `list_stages`, `list_cvs`, `find_applications`, `get_application`, `list_followups` (read) and
 `create_application`, `update_application`, `move_stage`, `add_event` (write). There is no delete tool.

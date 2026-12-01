@@ -58,3 +58,6 @@ playwright-report/
 
 # Claude Code local notes (machine-specific)
 CLAUDE.local.md
+
+# MCP token encrypted by scripts/mcp/setup.ps1 if run in place
+*.dpapi

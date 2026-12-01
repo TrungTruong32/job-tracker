@@ -2,9 +2,12 @@ import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 import { canSignInFromEnv } from "@/lib/auth/allowed"
 
-const PUBLIC_PATHS = ["/login", "/auth", "/api/cron"] // cron routes check CRON_SECRET themselves
+const PUBLIC_PATHS = ["/login", "/auth", "/api/cron", "/api/mcp"] // cron checks CRON_SECRET, mcp checks its bearer token
 
 export async function proxy(request: NextRequest) {
+  // MCP calls carry no cookies: skip the session refresh, the route checks its bearer token.
+  if (request.nextUrl.pathname === "/api/mcp") return NextResponse.next()
+
   let response = NextResponse.next({ request })
 
   const supabase = createServerClient(

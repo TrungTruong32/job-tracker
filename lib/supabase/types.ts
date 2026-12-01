@@ -23,7 +23,51 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "app_flags": {
+            "api_audit": {
+                  Row: {
+                    "application_id": string | null,"before": Json | null,"created_at": string,"error": string | null,"id": string,"ok": boolean,"token_id": string,"tool": string,"workspace_id": string
+                  }
+                  Insert: {
+                    "application_id"?: string | null,"before"?: Json | null,"created_at"?: string,"error"?: string | null,"id"?: string,"ok": boolean,"token_id": string,"tool": string,"workspace_id": string
+                  }
+                  Update: {
+                    "application_id"?: string | null,"before"?: Json | null,"created_at"?: string,"error"?: string | null,"id"?: string,"ok"?: boolean,"token_id"?: string,"tool"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "api_audit_token_id_fkey"
+      columns: ["token_id"]
+isOneToOne: false
+      referencedRelation: "api_tokens"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "api_audit_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"api_tokens": {
+                  Row: {
+                    "created_at": string,"expires_at": string,"id": string,"last_used_at": string | null,"name": string,"prefix": string,"revoked_at": string | null,"scopes": (string)[],"token_hash": string,"user_id": string,"workspace_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"expires_at": string,"id"?: string,"last_used_at"?: string | null,"name": string,"prefix": string,"revoked_at"?: string | null,"scopes": (string)[],"token_hash": string,"user_id": string,"workspace_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string,"id"?: string,"last_used_at"?: string | null,"name"?: string,"prefix"?: string,"revoked_at"?: string | null,"scopes"?: (string)[],"token_hash"?: string,"user_id"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "api_tokens_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"app_flags": {
                   Row: {
                     "key": string
                   }
@@ -38,13 +82,13 @@ export type Database = {
                   ]
                 },"applications": {
                   Row: {
-                    "ai_fit": Json | null,"ai_summary": Json | null,"email_draft": Json | null,"applied_at": string,"company": string,"created_at": string,"cv_version_id": string | null,"id": string,"jd_text": string | null,"jd_url": string | null,"last_activity_at": string,"location": string | null,"next_action": string | null,"next_action_due": string | null,"position": string,"salary": string | null,"search": unknown,"source": string | null,"stage_id": string,"updated_at": string,"workspace_id": string
+                    "ai_fit": Json | null,"ai_summary": Json | null,"applied_at": string,"company": string,"created_at": string,"cv_version_id": string | null,"email_draft": Json | null,"id": string,"jd_text": string | null,"jd_url": string | null,"last_activity_at": string,"location": string | null,"next_action": string | null,"next_action_due": string | null,"position": string,"salary": string | null,"search": unknown,"source": string | null,"stage_id": string,"updated_at": string,"workspace_id": string
                   }
                   Insert: {
-                    "ai_fit"?: Json | null,"ai_summary"?: Json | null,"email_draft"?: Json | null,"applied_at"?: string,"company": string,"created_at"?: string,"cv_version_id"?: string | null,"id"?: string,"jd_text"?: string | null,"jd_url"?: string | null,"last_activity_at"?: string,"location"?: string | null,"next_action"?: string | null,"next_action_due"?: string | null,"position": string,"salary"?: string | null,"search"?: never,"source"?: string | null,"stage_id": string,"updated_at"?: string,"workspace_id": string
+                    "ai_fit"?: Json | null,"ai_summary"?: Json | null,"applied_at"?: string,"company": string,"created_at"?: string,"cv_version_id"?: string | null,"email_draft"?: Json | null,"id"?: string,"jd_text"?: string | null,"jd_url"?: string | null,"last_activity_at"?: string,"location"?: string | null,"next_action"?: string | null,"next_action_due"?: string | null,"position": string,"salary"?: string | null,"search"?: never,"source"?: string | null,"stage_id": string,"updated_at"?: string,"workspace_id": string
                   }
                   Update: {
-                    "ai_fit"?: Json | null,"ai_summary"?: Json | null,"email_draft"?: Json | null,"applied_at"?: string,"company"?: string,"created_at"?: string,"cv_version_id"?: string | null,"id"?: string,"jd_text"?: string | null,"jd_url"?: string | null,"last_activity_at"?: string,"location"?: string | null,"next_action"?: string | null,"next_action_due"?: string | null,"position"?: string,"salary"?: string | null,"search"?: never,"source"?: string | null,"stage_id"?: string,"updated_at"?: string,"workspace_id"?: string
+                    "ai_fit"?: Json | null,"ai_summary"?: Json | null,"applied_at"?: string,"company"?: string,"created_at"?: string,"cv_version_id"?: string | null,"email_draft"?: Json | null,"id"?: string,"jd_text"?: string | null,"jd_url"?: string | null,"last_activity_at"?: string,"location"?: string | null,"next_action"?: string | null,"next_action_due"?: string | null,"position"?: string,"salary"?: string | null,"search"?: never,"source"?: string | null,"stage_id"?: string,"updated_at"?: string,"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -176,13 +220,13 @@ isOneToOne: true
                   ]
                 },"stage_events": {
                   Row: {
-                    "application_id": string,"created_at": string,"event_date": string,"id": string,"interviewer": string | null,"notes": string | null,"questions": string | null,"stage_id": string | null,"type": string,"updated_at": string,"workspace_id": string
+                    "application_id": string,"created_at": string,"event_date": string,"id": string,"interviewer": string | null,"notes": string | null,"questions": string | null,"stage_id": string | null,"type": string,"updated_at": string,"via": string | null,"workspace_id": string
                   }
                   Insert: {
-                    "application_id": string,"created_at"?: string,"event_date"?: string,"id"?: string,"interviewer"?: string | null,"notes"?: string | null,"questions"?: string | null,"stage_id"?: string | null,"type"?: string,"updated_at"?: string,"workspace_id": string
+                    "application_id": string,"created_at"?: string,"event_date"?: string,"id"?: string,"interviewer"?: string | null,"notes"?: string | null,"questions"?: string | null,"stage_id"?: string | null,"type"?: string,"updated_at"?: string,"via"?: string | null,"workspace_id": string
                   }
                   Update: {
-                    "application_id"?: string,"created_at"?: string,"event_date"?: string,"id"?: string,"interviewer"?: string | null,"notes"?: string | null,"questions"?: string | null,"stage_id"?: string | null,"type"?: string,"updated_at"?: string,"workspace_id"?: string
+                    "application_id"?: string,"created_at"?: string,"event_date"?: string,"id"?: string,"interviewer"?: string | null,"notes"?: string | null,"questions"?: string | null,"stage_id"?: string | null,"type"?: string,"updated_at"?: string,"via"?: string | null,"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -294,6 +338,9 @@ isOneToOne: false
                            },
 "move_application":
 { Args: { "p_app": string,"p_date"?: string,"p_stage": string }; Returns: undefined
+                           },
+"revoke_api_token":
+{ Args: { "p_id": string }; Returns: undefined
                            }
           }
           Enums: {

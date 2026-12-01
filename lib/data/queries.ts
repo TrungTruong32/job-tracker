@@ -158,3 +158,25 @@ export async function getPublicSettings(): Promise<PublicSettings> {
     stale_days: row?.stale_days ?? 7,
   }
 }
+
+export type ApiTokenRow = {
+  id: string
+  name: string
+  prefix: string
+  created_at: string
+  expires_at: string
+  last_used_at: string | null
+  revoked_at: string | null
+}
+
+/** The current user's MCP tokens in this workspace (RLS: owner only), newest first. */
+export async function getApiTokens(): Promise<ApiTokenRow[]> {
+  const { supabase, ws } = await workspaceContext()
+  const { data, error } = await supabase
+    .from("api_tokens")
+    .select("id, name, prefix, created_at, expires_at, last_used_at, revoked_at")
+    .eq("workspace_id", ws.id)
+    .order("created_at", { ascending: false })
+  if (error) throw error
+  return data
+}

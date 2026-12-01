@@ -4,6 +4,7 @@ import { useState, useTransition } from "react"
 import { ArrowRightLeft, Loader2, MessageSquareText, Pencil, Plus, Trash2, Users } from "lucide-react"
 import { toast } from "sonner"
 import { ResponsiveDialog } from "@/components/responsive-dialog"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -66,6 +67,11 @@ export function Timeline({ appId, events, stages }: { appId: string; events: Sta
                     <p className="text-xs text-muted-foreground">
                       {formatDate(ev.event_date)}
                       {ev.interviewer && ` · ${ev.interviewer}`}
+                      {ev.via === "mcp" && (
+                        <Badge variant="outline" className="ml-2 h-4 px-1.5 text-[10px]">
+                          via Claude
+                        </Badge>
+                      )}
                     </p>
                   </div>
                   <div className="flex shrink-0 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">

@@ -1,12 +1,18 @@
 import type { Metadata } from "next"
 import { AccountCard } from "@/components/settings/account-card"
+import { ApiTokensCard } from "@/components/settings/api-tokens-card"
 import { SettingsForm } from "@/components/settings/settings-form"
 import { StagesEditor } from "@/components/settings/stages-editor"
 import { WorkspaceCard } from "@/components/settings/workspace-card"
-import { getApplications, getCurrentWorkspace, getMembers, getPublicSettings, getStages, getWorkspaces } from "@/lib/data/queries"
+import { getApiTokens, getApplications, getCurrentWorkspace, getMembers, getPublicSettings, getStages, getWorkspaces } from "@/lib/data/queries"
 import { requireUser } from "@/lib/supabase/server"
 
 export const metadata: Metadata = { title: "Cài đặt" }
+
+// Same rule as metadataBase in app/layout.tsx.
+const BASE_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3000"
 
 export default async function SettingsPage() {
   const [{ user }, ws, workspaces, members, settings, stages, apps] = await Promise.all([
@@ -33,6 +39,7 @@ export default async function SettingsPage() {
         </section>
       )}
       <StagesEditor stages={stages} usage={usage} />
+      {ws.role === "owner" && <ApiTokensCard key={ws.id} tokens={await getApiTokens()} baseUrl={BASE_URL} />}
       <AccountCard email={user.email ?? ""} />
     </div>
   )

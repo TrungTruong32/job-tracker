@@ -39,7 +39,7 @@ export const CreateApplicationInput = z.strictObject({
   ...fields,
   applied_at: day.optional().describe("Defaults to today (Asia/Ho_Chi_Minh)"),
   stage: z.string().trim().min(1).max(200).optional().describe("Stage name or id; defaults to the first active stage"),
-  cv: z.string().trim().min(1).max(200).optional().describe("CV version name or id; defaults to the default CV"),
+  cv: z.string().trim().min(1).max(200).optional().describe("CV version name or id; omit to attach no CV"),
   force: z.boolean().optional().describe("Create even if the same company + position already exists"),
 })
 
@@ -48,6 +48,7 @@ export const UpdateApplicationInput = z.strictObject({
   company: name.optional(),
   position: name.optional(),
   applied_at: day.optional(),
+  cv: z.string().trim().min(1).max(200).nullable().optional().describe("CV version name or id to attach; null detaches"),
   ...fields,
 })
 

@@ -69,7 +69,7 @@ export type NewApplication = AppFields & {
   cv_version_id: string | null
 }
 
-export type ApplicationPatch = Partial<AppFields & { company: string; position: string; applied_at: string }>
+export type ApplicationPatch = Partial<AppFields & { company: string; position: string; applied_at: string; cv_version_id: string | null }>
 
 export type EventRow = {
   id: string

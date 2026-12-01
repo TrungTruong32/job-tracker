@@ -26,11 +26,11 @@ describe("ApplicationService", () => {
   })
 
   describe("create", () => {
-    it("fills stage, CV and date defaults (date in Asia/Ho_Chi_Minh)", async () => {
+    it("fills stage and date defaults (date in Asia/Ho_Chi_Minh) and attaches no CV unless asked", async () => {
       const { id, duplicate } = await service.create({ company: "Acme", position: "AI Engineer" })
       expect(duplicate).toBe(false)
       const app = await store.getApplication(id)
-      expect(app).toMatchObject({ stage_id: applied.id, cv_version_id: aiCv.id, applied_at: "2026-12-02" })
+      expect(app).toMatchObject({ stage_id: applied.id, cv_version_id: null, applied_at: "2026-12-02" })
       expect(store.events).toEqual([expect.objectContaining({ application_id: id, type: "stage_change", stage_id: applied.id })])
     })
 
@@ -90,6 +90,24 @@ describe("ApplicationService", () => {
   })
 
   describe("update", () => {
+    it("attaches a CV by name and keeps the previous one in before", async () => {
+      const app = store.addApp("Acme", "AI Engineer", applied.id, { cv_version_id: aiCv.id })
+      const result = await service.update({ id: app.id, cv: "Data CV" })
+      expect(result.before).toEqual({ cv_version_id: aiCv.id })
+      expect((await store.getApplication(app.id))?.cv_version_id).toBe(dataCv.id)
+    })
+
+    it("detaches the CV with cv: null", async () => {
+      const app = store.addApp("Acme", "AI Engineer", applied.id, { cv_version_id: aiCv.id })
+      await service.update({ id: app.id, cv: null })
+      expect((await store.getApplication(app.id))?.cv_version_id).toBeNull()
+    })
+
+    it("rejects a CV from another workspace", async () => {
+      const app = store.addApp("Acme", "AI Engineer", applied.id)
+      await expect(service.update({ id: app.id, cv: randomUUID() })).rejects.toBeInstanceOf(InputError)
+    })
+
     it("patches only the given fields and returns their previous values", async () => {
       const app = store.addApp("Acme", "AI Engineer", applied.id, { next_action: "Wait", salary: "2k" })
       const result = await service.update({ id: app.id, next_action: "Follow up", salary: null })

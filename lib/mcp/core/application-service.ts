@@ -104,7 +104,8 @@ export class ApplicationService {
     const [stages, cvs] = await Promise.all([this.stages(), this.store.listCvs()])
     const stage = v.stage ? pick(stages, v.stage, "stage") : (stages.find((s) => s.kind === "active") ?? stages[0])
     if (!stage) throw new InputError("The workspace has no stages")
-    const cv = v.cv ? pick(cvs, v.cv, "CV") : (cvs.find((c) => c.is_default) ?? null)
+    // No CV unless one is named: a silently attached default CV is usually the wrong one.
+    const cv = v.cv ? pick(cvs, v.cv, "CV") : null
 
     if (!v.force) {
       const company = normalize(v.company)
@@ -133,8 +134,9 @@ export class ApplicationService {
   }
 
   async update(input: unknown): Promise<{ id: string; before: Record<string, unknown> }> {
-    const { id, ...rest } = parse(UpdateApplicationInput, input)
+    const { id, cv, ...rest } = parse(UpdateApplicationInput, input)
     const patch = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) as ApplicationPatch
+    if (cv !== undefined) patch.cv_version_id = cv === null ? null : pick(await this.store.listCvs(), cv, "CV").id
     if (Object.keys(patch).length === 0) throw new InputError("Nothing to update")
     const before = await this.store.updateApplication(id, patch)
     if (!before) throw new NotFoundError(`Application ${id} not found`)

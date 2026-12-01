@@ -8,6 +8,7 @@ import type {
   CvLite,
   EventRow,
   NewApplication,
+  NewCv,
   NewEvent,
   TrackerStore,
 } from "../ports"
@@ -17,6 +18,7 @@ type StoredApp = AppDetail
 export class InMemoryTrackerStore implements TrackerStore {
   stages: StageLite[] = []
   cvs: CvLite[] = []
+  cvRows: (NewCv & { id: string })[] = []
   apps: StoredApp[] = []
   events: (EventRow & { application_id: string })[] = []
   stale = 7
@@ -121,5 +123,12 @@ export class InMemoryTrackerStore implements TrackerStore {
   }
   async insertEvent(row: NewEvent) {
     this.events.push({ id: randomUUID(), via: "mcp", ...row })
+  }
+  async insertCv(row: NewCv): Promise<string> {
+    const makeDefault = row.is_default || this.cvs.length === 0
+    if (makeDefault) for (const c of this.cvs) c.is_default = false
+    const cv = this.addCv(row.name, makeDefault)
+    this.cvRows.push({ ...row, id: cv.id, is_default: makeDefault })
+    return cv.id
   }
 }

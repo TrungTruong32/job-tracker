@@ -113,7 +113,11 @@ API keys are encrypted with AES-256-GCM using `AI_KEY_SECRET` and only ever used
 4. Restart Claude Code. Claude Code asks before each MCP call unless allowed; keep the write tools out of `allow`.
 
 Tools: `list_stages`, `list_cvs`, `find_applications`, `get_application`, `list_followups` (read) and
-`create_application`, `update_application`, `move_stage`, `add_event` (write). There is no delete tool.
+`create_application`, `update_application`, `move_stage`, `add_event`, `begin_cv_upload`, `finish_cv_upload` (write).
+There is no delete tool. `create_application` attaches no CV unless `cv` is given; `update_application` can set or clear
+it. CV files never pass through the model: `begin_cv_upload` returns a short-lived signed URL for one file in the
+workspace folder, the client PUTs the PDF/.tex there (e.g. with curl), and `finish_cv_upload` checks it (size, PDF
+header), extracts the text and adds the CV version; a rejected file is deleted.
 
 Security: each call re-checks that the token is active and its owner still owns the workspace and is on `ALLOWED_EMAILS`;
 60 calls per minute per token; requests with an `Origin` header (browsers) are refused; every call is written to

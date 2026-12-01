@@ -107,4 +107,27 @@ export interface TrackerStore {
   /** Sets the stage and inserts a stage_change event; false when the application is not in this workspace. */
   moveStage(applicationId: string, stageId: string, date: string): Promise<boolean>
   insertEvent(row: NewEvent): Promise<void>
+  /** Inserts a CV version; when it is the default (or the first one), the old default is cleared. */
+  insertCv(row: NewCv): Promise<string>
 }
+
+// ---------- CV files ----------
+
+export type NewCv = {
+  name: string
+  file_path: string
+  file_type: "pdf" | "tex"
+  extracted_text: string
+  is_default: boolean
+}
+
+/** Private CV file storage (the `cvs` bucket). Paths are `<workspace_id>/<uuid>.<pdf|tex>`. */
+export interface CvFileStorage {
+  /** A short-lived URL that accepts one PUT of the file at `path`. */
+  createUploadUrl(path: string): Promise<string>
+  /** The file's bytes, or null when nothing was uploaded there. */
+  read(path: string): Promise<Uint8Array | null>
+  remove(path: string): Promise<void>
+}
+
+export type CvTextExtractor = (bytes: Uint8Array, type: "pdf" | "tex") => Promise<{ text: string; tooShort: boolean }>

@@ -9,6 +9,7 @@ import type {
   CvLite,
   EventRow,
   NewApplication,
+  NewCv,
   NewEvent,
   TrackerStore,
 } from "../core/ports"
@@ -153,6 +154,27 @@ export class SupabaseTrackerStore implements TrackerStore {
         .eq("workspace_id", this.workspaceId)
         .eq("id", row.application_id),
     )
+  }
+
+  async insertCv(row: NewCv): Promise<string> {
+    if (!row.file_path.startsWith(`${this.workspaceId}/`)) throw new Error("CV file is outside this workspace")
+    const { count, error } = await this.db
+      .from("cv_versions")
+      .select("id", { count: "exact", head: true })
+      .eq("workspace_id", this.workspaceId)
+    if (error) throw error
+    const makeDefault = row.is_default || !count
+    if (makeDefault) {
+      check(await this.db.from("cv_versions").update({ is_default: false }).eq("workspace_id", this.workspaceId).eq("is_default", true))
+    }
+    const { id } = one<{ id: string }>(
+      await this.db
+        .from("cv_versions")
+        .insert({ ...row, is_default: makeDefault, workspace_id: this.workspaceId })
+        .select("id")
+        .single(),
+    )
+    return id
   }
 
   private async insertEventRow(row: NewEvent): Promise<void> {

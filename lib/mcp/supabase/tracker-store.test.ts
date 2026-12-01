@@ -73,6 +73,7 @@ describe("SupabaseTrackerStore", () => {
     await store.updateApplication(APP, { next_action: "new" })
     await store.moveStage(APP, STAGE, "2026-12-01")
     await store.insertEvent({ application_id: APP, type: "note", stage_id: null, event_date: "2026-12-01", interviewer: null, notes: "x", questions: null })
+    await store.insertCv({ name: "CV", file_path: `${WS}/x.pdf`, file_type: "pdf", extracted_text: "t", is_default: true })
     return rec
   }
 
@@ -104,5 +105,14 @@ describe("SupabaseTrackerStore", () => {
     await new SupabaseTrackerStore(client, WS).searchApplications('Acme, Inc.),id.eq.x', 5)
     const or = chains[0].calls.find(([m]) => m === "or")
     expect(or?.[1][0]).toBe("company.ilike.%Acme_ Inc.__id.eq.x%,position.ilike.%Acme_ Inc.__id.eq.x%")
+  })
+})
+
+describe("SupabaseTrackerStore.insertCv", () => {
+  it("refuses a file path outside the workspace folder", async () => {
+    const { client } = recordingClient()
+    await expect(
+      new SupabaseTrackerStore(client, WS).insertCv({ name: "CV", file_path: "other-ws/x.pdf", file_type: "pdf", extracted_text: "", is_default: false }),
+    ).rejects.toThrow(/workspace/)
   })
 })

@@ -1,8 +1,15 @@
 import type { ApplicationService } from "./application-service"
+import type { CvUploadService } from "./cv-upload-service"
 import { ForbiddenError, McpError } from "./errors"
 import type { AuditLog } from "./ports"
 import type { ToolDefinition } from "./tools"
 import type { TokenContext } from "./types"
+
+/** The use-case services a tool may call (one per responsibility). */
+export type ToolServices = {
+  applications: ApplicationService
+  cvUploads: CvUploadService
+}
 
 export type ToolResult = {
   content: [{ type: "text"; text: string }]
@@ -19,7 +26,7 @@ const INTERNAL = "Internal error"
 export class ToolRunner {
   constructor(
     private readonly ctx: TokenContext,
-    private readonly service: ApplicationService,
+    private readonly services: ToolServices,
     private readonly audit: AuditLog,
     private readonly onWrite: (applicationId: string | null) => void = () => {},
   ) {}
@@ -29,7 +36,7 @@ export class ToolRunner {
       if (!this.ctx.scopes.has(tool.scope)) {
         throw new ForbiddenError(`This token lacks the ${tool.scope} scope`)
       }
-      const outcome = await tool.run(this.service, input)
+      const outcome = await tool.run(this.services, input)
       // The change is already saved: a failed audit write must not report it as failed.
       await this.record(tool, outcome.applicationId ?? null, true, null, outcome.before ?? null).catch((err: unknown) =>
         console.error("mcp audit write failed", err),

@@ -68,3 +68,13 @@ export const AddEventInput = z.strictObject({
 })
 
 export const NoInput = z.strictObject({})
+
+export const BeginCvUploadInput = z.strictObject({
+  file_type: z.enum(["pdf", "tex"]).describe("pdf for the built CV, tex for its LaTeX source"),
+})
+
+export const FinishCvUploadInput = z.strictObject({
+  upload_id: z.string().trim().max(200).describe("upload_id returned by begin_cv_upload"),
+  name: z.string().trim().min(1).max(120).describe("CV version name, e.g. the file name without extension"),
+  set_default: z.boolean().optional().describe("Make it the workspace default CV"),
+})

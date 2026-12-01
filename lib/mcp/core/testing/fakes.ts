@@ -1,5 +1,5 @@
 // In-memory implementations of the core ports, for unit tests only.
-import type { AccessPolicy, AuditEntry, AuditLog, RateLimiter, TokenRepository } from "../ports"
+import type { AccessPolicy, AuditEntry, AuditLog, CvFileStorage, RateLimiter, TokenRepository } from "../ports"
 import type { Clock, TokenRecord } from "../types"
 
 export class FixedClock implements Clock {
@@ -48,5 +48,18 @@ export class MemoryAuditLog implements AuditLog {
   readonly entries: AuditEntry[] = []
   async record(entry: AuditEntry): Promise<void> {
     this.entries.push(entry)
+  }
+}
+
+export class FakeCvStorage implements CvFileStorage {
+  readonly files = new Map<string, Uint8Array>()
+  async createUploadUrl(path: string): Promise<string> {
+    return `https://storage.test/upload/${path}`
+  }
+  async read(path: string): Promise<Uint8Array | null> {
+    return this.files.get(path) ?? null
+  }
+  async remove(path: string): Promise<void> {
+    this.files.delete(path)
   }
 }

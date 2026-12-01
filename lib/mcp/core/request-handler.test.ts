@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ApplicationService } from "./application-service"
+import { CvUploadService } from "./cv-upload-service"
 import { TokenAuthenticator } from "./authenticator"
 import { McpRequestHandler } from "./request-handler"
-import { FakeAccessPolicy, FakeRateLimiter, FakeTokenRepository, FixedClock, MemoryAuditLog } from "./testing/fakes"
+import { FakeAccessPolicy, FakeCvStorage, FakeRateLimiter, FakeTokenRepository, FixedClock, MemoryAuditLog } from "./testing/fakes"
 import { InMemoryTrackerStore } from "./testing/memory-store"
 import { TokenCodec } from "./token-codec"
 import { ToolRunner } from "./tool-runner"
@@ -51,7 +52,16 @@ describe("McpRequestHandler", () => {
       authenticator,
       rateLimiter: limiter,
       clock,
-      runtime: (ctx) => ({ runner: new ToolRunner(ctx, new ApplicationService(store, clock), new MemoryAuditLog()) }),
+      runtime: (ctx) => ({
+        runner: new ToolRunner(
+          ctx,
+          {
+            applications: new ApplicationService(store, clock),
+            cvUploads: new CvUploadService(ctx.workspaceId, new FakeCvStorage(), store, async () => ({ text: "", tooShort: true })),
+          },
+          new MemoryAuditLog(),
+        ),
+      }),
     })
   })
 
@@ -66,7 +76,7 @@ describe("McpRequestHandler", () => {
     const res = await handler.handle(rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" }))
     expect(res.status).toBe(200)
     const { result } = await res.json()
-    expect(result.tools).toHaveLength(9)
+    expect(result.tools).toHaveLength(11)
     expect(result.tools.find((t: { name: string }) => t.name === "update_application").annotations.destructiveHint).toBe(true)
   })
 

@@ -1,18 +1,25 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { MAX_CV_BYTES, cvTypeOf, extractCvText } from "@/lib/cv/extract"
+import { requireUser } from "@/lib/supabase/server"
+import { handleCvUpload, type StoreCv } from "@/lib/cv/upload-request"
 
-// Reads an uploaded CV and returns its plain text; storing the file is done by the client.
+// Reads an uploaded CV and returns its plain text; with a workspaceId it also stores the file.
 export async function POST(request: NextRequest) {
-  const form = await request.formData().catch(() => null)
-  const file = form?.get("file")
-  if (!(file instanceof File)) return NextResponse.json({ error: "Không có file" }, { status: 400 })
-  const type = cvTypeOf(file.name)
-  if (!type) return NextResponse.json({ error: "Chỉ hỗ trợ file .pdf hoặc .tex" }, { status: 400 })
-  if (file.size > MAX_CV_BYTES) return NextResponse.json({ error: "File quá lớn (tối đa 4MB)" }, { status: 400 })
+  let supabase: Awaited<ReturnType<typeof requireUser>>["supabase"]
   try {
-    const { text, tooShort } = await extractCvText(new Uint8Array(await file.arrayBuffer()), type)
-    return NextResponse.json({ text, tooShort, type })
+    ;({ supabase } = await requireUser())
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : "Không đọc được file" }, { status: 422 })
+    return NextResponse.json({ error: e instanceof Error ? e.message : "Chưa đăng nhập" }, { status: 401 })
   }
+  // The user's own session stores the file, so the bucket's workspace-membership policies apply.
+  const store: StoreCv = async (workspaceId, bytes, type) => {
+    const path = `${workspaceId}/${crypto.randomUUID()}.${type}`
+    const { error } = await supabase.storage
+      .from("cvs")
+      .upload(path, bytes, { contentType: type === "pdf" ? "application/pdf" : "text/plain" })
+    if (error) throw new Error(error.message)
+    return path
+  }
+  const form = await request.formData().catch(() => null)
+  const { status, body } = await handleCvUpload(form, store)
+  return NextResponse.json(body, { status })
 }

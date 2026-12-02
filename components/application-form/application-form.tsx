@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
 import { describeChainResult, runAiTask } from "@/lib/ai/browser"
-import { cvBaseName, readCvFile, removeCvFile, storeCvFile } from "@/lib/cv/upload-client"
+import { cvBaseName, readCvFile, removeCvFile } from "@/lib/cv/upload-client"
 import { createApplication, createCv, updateApplication } from "@/lib/data/actions"
 import type { Application, ApplicationInput, CvVersion, PublicSettings, Stage } from "@/lib/data/types"
 import { todayStr } from "@/lib/format"
@@ -94,8 +94,8 @@ export function ApplicationForm({ stages, cvs: initialCvs, settings, workspaceId
     setUploading(true)
     let path: string | null = null
     try {
-      const read = await readCvFile(file)
-      path = await storeCvFile(read.file, read.type, workspaceId)
+      const read = await readCvFile(file, workspaceId)
+      path = read.path
       const name = cvBaseName(file.name)
       const res = await createCv({ name, extracted_text: read.text, file_path: path, file_type: read.type, is_default: false })
       if (!res.ok) throw new Error(res.error)

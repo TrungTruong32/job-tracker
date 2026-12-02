@@ -11,13 +11,14 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import type { CvFileType } from "@/lib/cv/file-type"
-import { cvBaseName, readCvFile, removeCvFile, storeCvFile } from "@/lib/cv/upload-client"
+import { cvBaseName, readCvFile, removeCvFile } from "@/lib/cv/upload-client"
 import { createCv, deleteCv, setDefaultCv, updateCv } from "@/lib/data/actions"
 import type { CvVersion } from "@/lib/data/types"
 import { formatDate } from "@/lib/format"
 import { createClient } from "@/lib/supabase/client"
 
-type Draft = { name: string; text: string; file: File | null; type: CvFileType | null; isDefault: boolean; tooShort: boolean }
+/** `path`: the uploaded file, already stored by the server when the file was picked. */
+type Draft = { name: string; text: string; path: string | null; type: CvFileType | null; isDefault: boolean; tooShort: boolean }
 
 export function CvManager({ cvs, usage, workspaceId }: { cvs: CvVersion[]; usage: Record<string, number>; workspaceId: string }) {
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -30,8 +31,8 @@ export function CvManager({ cvs, usage, workspaceId }: { cvs: CvVersion[]; usage
     if (!file) return
     setReading(true)
     try {
-      const { type, text, tooShort, file: copy } = await readCvFile(file)
-      setDraft({ name: cvBaseName(file.name), text, file: copy, type, isDefault: cvs.length === 0, tooShort })
+      const { type, text, tooShort, path } = await readCvFile(file, workspaceId)
+      setDraft({ name: cvBaseName(file.name), text, path, type, isDefault: cvs.length === 0, tooShort })
     } catch (e) {
       toast.error("Không đọc được file", { description: e instanceof Error ? e.message : String(e) })
     } finally {
@@ -40,28 +41,24 @@ export function CvManager({ cvs, usage, workspaceId }: { cvs: CvVersion[]; usage
     }
   }
 
+  /** Closes the draft without saving; the file stored when it was picked is removed. */
+  function discardDraft() {
+    if (draft?.path) void removeCvFile(draft.path)
+    setDraft(null)
+  }
+
   function saveDraft() {
     if (!draft) return
     startTransition(async () => {
-      let filePath: string | null = null
-      if (draft.file && draft.type) {
-        try {
-          filePath = await storeCvFile(draft.file, draft.type, workspaceId)
-        } catch (e) {
-          return void toast.error(e instanceof Error ? e.message : String(e))
-        }
-      }
       const res = await createCv({
         name: draft.name,
         extracted_text: draft.text,
-        file_path: filePath,
+        file_path: draft.path,
         file_type: draft.type,
         is_default: draft.isDefault,
       })
-      if (!res.ok) {
-        if (filePath) await removeCvFile(filePath)
-        return void toast.error(res.error)
-      }
+      // On failure the draft stays open with its stored file, so the user can retry or cancel.
+      if (!res.ok) return void toast.error(res.error)
       toast.success("Đã lưu bản CV")
       setDraft(null)
     })
@@ -94,7 +91,7 @@ export function CvManager({ cvs, usage, workspaceId }: { cvs: CvVersion[]; usage
         <div className="flex gap-2">
           <Button
             variant="outline"
-            onClick={() => setDraft({ name: "", text: "", file: null, type: null, isDefault: cvs.length === 0, tooShort: false })}
+            onClick={() => setDraft({ name: "", text: "", path: null, type: null, isDefault: cvs.length === 0, tooShort: false })}
           >
             <Pencil /> Dán text
           </Button>
@@ -170,7 +167,7 @@ export function CvManager({ cvs, usage, workspaceId }: { cvs: CvVersion[]; usage
 
       <ResponsiveDialog
         open={!!draft}
-        onOpenChange={(o) => !o && setDraft(null)}
+        onOpenChange={(o) => !o && discardDraft()}
         title="Lưu bản CV mới"
         description="Kiểm tra phần text đã rút ra — đây là nội dung AI sẽ đọc."
       >
@@ -178,10 +175,10 @@ export function CvManager({ cvs, usage, workspaceId }: { cvs: CvVersion[]; usage
           <CvForm
             name={draft.name}
             text={draft.text}
-            warning={draft.file && draft.tooShort ? "Rút được rất ít chữ (có thể PDF là ảnh scan). Hãy dán nội dung CV vào ô bên dưới." : undefined}
+            warning={draft.path && draft.tooShort ? "Rút được rất ít chữ (có thể PDF là ảnh scan). Hãy dán nội dung CV vào ô bên dưới." : undefined}
             isDefault={draft.isDefault}
             onChange={(p) => setDraft((d) => (d ? { ...d, ...p } : d))}
-            onCancel={() => setDraft(null)}
+            onCancel={discardDraft}
             onSave={saveDraft}
             pending={pending}
           />

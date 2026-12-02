@@ -63,6 +63,16 @@ describe("getTodayItems", () => {
     expect(items).toEqual([])
   })
 
+  it("ignores a due action on a closed app (ghosted / rejected) but keeps one on an offer", () => {
+    const items = getTodayItems(
+      [app({ id: "closed", stage_id: "s6", next_action_due: "2026-10-06" }), app({ id: "offer", stage_id: "s5", next_action_due: "2026-10-06" })],
+      stages,
+      7,
+      today,
+    )
+    expect(items.map((i) => i.app.id)).toEqual(["offer"])
+  })
+
   it("returns one 'due' item when an app is both due and stale", () => {
     const at = "2026-09-01T00:00:00+07:00"
     const items = getTodayItems([app({ last_activity_at: at, next_action_due: "2026-10-09" })], stages, 7, today)

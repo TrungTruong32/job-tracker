@@ -3,19 +3,29 @@
 import { createClient } from "@/lib/supabase/client"
 import { MAX_CV_BYTES, cvTypeOf, type CvFileType } from "./file-type"
 
-export type ReadCv = { type: CvFileType; text: string; tooShort: boolean }
+/** `file` is an in-memory copy of the picked file: upload that one, not the original. */
+export type ReadCv = { type: CvFileType; text: string; tooShort: boolean; file: File }
 
 /** Validates a CV file and asks the server to pull its plain text out. Throws a user-facing message. */
-export async function readCvFile(file: File): Promise<ReadCv> {
-  const type = cvTypeOf(file.name)
+export async function readCvFile(picked: File): Promise<ReadCv> {
+  const type = cvTypeOf(picked.name)
   if (!type) throw new Error("Chỉ hỗ trợ file .pdf hoặc .tex")
-  if (file.size > MAX_CV_BYTES) throw new Error("File quá lớn (tối đa 4MB)")
+  if (picked.size > MAX_CV_BYTES) throw new Error("File quá lớn (tối đa 4MB)")
+  // Files picked from a cloud provider (Google Drive on a tablet) may be readable only once, so read the
+  // bytes a single time and use that copy for both the text extraction and the storage upload.
+  let bytes: ArrayBuffer
+  try {
+    bytes = await picked.arrayBuffer()
+  } catch {
+    throw new Error("Không đọc được file từ máy (file trên Drive chưa tải xong?) — hãy chọn lại file")
+  }
+  const file = new File([bytes], picked.name, { type: type === "pdf" ? "application/pdf" : "text/plain" })
   const body = new FormData()
   body.append("file", file)
   const res = await fetch("/api/cv/extract", { method: "POST", body })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.error ?? "Không đọc được file")
-  return { type, text: data.text, tooShort: data.tooShort }
+  return { type, text: data.text, tooShort: data.tooShort, file }
 }
 
 /** Uploads the file to the workspace's folder in the `cvs` bucket and returns its storage path. */

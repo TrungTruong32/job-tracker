@@ -95,7 +95,7 @@ export function ApplicationForm({ stages, cvs: initialCvs, settings, workspaceId
     let path: string | null = null
     try {
       const read = await readCvFile(file)
-      path = await storeCvFile(file, read.type, workspaceId)
+      path = await storeCvFile(read.file, read.type, workspaceId)
       const name = cvBaseName(file.name)
       const res = await createCv({ name, extracted_text: read.text, file_path: path, file_type: read.type, is_default: false })
       if (!res.ok) throw new Error(res.error)

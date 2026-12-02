@@ -30,8 +30,8 @@ export function CvManager({ cvs, usage, workspaceId }: { cvs: CvVersion[]; usage
     if (!file) return
     setReading(true)
     try {
-      const { type, text, tooShort } = await readCvFile(file)
-      setDraft({ name: cvBaseName(file.name), text, file, type, isDefault: cvs.length === 0, tooShort })
+      const { type, text, tooShort, file: copy } = await readCvFile(file)
+      setDraft({ name: cvBaseName(file.name), text, file: copy, type, isDefault: cvs.length === 0, tooShort })
     } catch (e) {
       toast.error("Không đọc được file", { description: e instanceof Error ? e.message : String(e) })
     } finally {

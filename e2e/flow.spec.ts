@@ -211,7 +211,7 @@ test("score the application against the CV", async ({ page }, info) => {
       json: { data: { score: 82, matched_skills: ["Python", "RAG"], missing_skills: ["Kubernetes"], suggestions: ["Nhấn mạnh dự án RAG"] } },
     })
   })
-  const href = await page.locator('a[href^="/applications/"]').first().getAttribute("href")
+  const href = await page.locator('a[href^="/applications/"]', { hasText: "ABC AI" }).first().getAttribute("href")
   await page.goto(href!)
   const fit = page.getByTestId("cv-fit")
   await fit.getByRole("button", { name: "Chấm điểm" }).click()

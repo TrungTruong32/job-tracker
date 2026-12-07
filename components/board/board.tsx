@@ -7,13 +7,15 @@ import { toast } from "sonner"
 import { ApplicationForm } from "@/components/application-form/application-form"
 import { ResponsiveDialog } from "@/components/responsive-dialog"
 import { Button } from "@/components/ui/button"
+import { filterApps, type BoardFilters } from "@/lib/board/filter"
 import { moveApplication } from "@/lib/data/actions"
 import type { Application, CvVersion, PublicSettings, Stage } from "@/lib/data/types"
 import { getTodayItems } from "@/lib/followup"
 import { useStoredChoice } from "@/lib/use-stored-choice"
 import { cn } from "@/lib/utils"
+import { FilterBar } from "./filter-bar"
 import { Kanban } from "./kanban"
-import { TableView } from "./table-view"
+import { CsvButton, TableView } from "./table-view"
 import { TodayPanel } from "./today-panel"
 
 const VIEWS = ["kanban", "table"] as const
@@ -43,6 +45,7 @@ export function Board({
   }
   const [view, changeView] = useStoredChoice<View>("jt:view", VIEWS, "kanban")
   const [adding, setAdding] = useState(false)
+  const [filters, setFilters] = useState<BoardFilters>({})
   const [, startTransition] = useTransition()
   const router = useRouter()
   const today = useMemo(() => new Date(), [])
@@ -60,6 +63,13 @@ export function Board({
       }
     })
   }
+
+  const sources = useMemo(() => [...new Set(apps.map((a) => a.source).filter(Boolean))].sort() as string[], [apps])
+  // Kanban columns are the stages, so a stage filter left over from the table is ignored there.
+  const shownApps = useMemo(
+    () => filterApps(apps, view === "kanban" ? { ...filters, stageId: undefined } : filters),
+    [apps, filters, view],
+  )
 
   const todayItems = useMemo(() => getTodayItems(apps, stages, settings.stale_days, today), [apps, stages, settings.stale_days, today])
 
@@ -110,10 +120,25 @@ export function Board({
             <Plus /> Thêm đơn
           </Button>
         </div>
-      ) : view === "kanban" ? (
-        <Kanban apps={apps} stages={stages} onMove={move} today={today} />
       ) : (
-        <TableView apps={apps} stages={stages} cvs={cvs} onMove={move} today={today} />
+        <>
+          <FilterBar
+            filters={filters}
+            onChange={setFilters}
+            stages={stages}
+            sources={sources}
+            cvs={cvs}
+            showStage={view === "table"}
+            shown={shownApps.length}
+            total={apps.length}
+            actions={view === "table" ? <CsvButton apps={shownApps} stages={stages} cvs={cvs} /> : undefined}
+          />
+          {view === "kanban" ? (
+            <Kanban apps={shownApps} stages={stages} onMove={move} today={today} />
+          ) : (
+            <TableView apps={shownApps} stages={stages} cvs={cvs} onMove={move} today={today} />
+          )}
+        </>
       )}
 
       {/* Phone FAB */}

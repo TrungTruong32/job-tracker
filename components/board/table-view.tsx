@@ -2,11 +2,9 @@
 
 import { useMemo, useState } from "react"
 import Link from "next/link"
-import { ArrowDown, ArrowUp, Download, Search, X } from "lucide-react"
+import { ArrowDown, ArrowUp, Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { NativeSelect } from "@/components/ui/native-select"
-import { filterApps, sortApps, type BoardFilters, type SortKey } from "@/lib/board/filter"
+import { sortApps, type SortKey } from "@/lib/board/filter"
 import { toCsv } from "@/lib/csv"
 import type { Application, CvVersion, Stage } from "@/lib/data/types"
 import { formatDate, relativeDays } from "@/lib/format"
@@ -44,25 +42,13 @@ function SortBtn({
   )
 }
 
-export function TableView({ apps, stages, cvs, onMove, today }: Props) {
-  const [f, setF] = useState<BoardFilters>({})
-  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "applied_at", dir: "desc" })
-  const stageName = useMemo(() => new Map(stages.map((s) => [s.id, s.name])), [stages])
-  const cvName = useMemo(() => new Map(cvs.map((c) => [c.id, c.name])), [cvs])
-  const sources = useMemo(() => [...new Set(apps.map((a) => a.source).filter(Boolean))].sort() as string[], [apps])
-
-  const rows = useMemo(() => sortApps(filterApps(apps, f), sort.key, sort.dir), [apps, f, sort])
-  const set = (k: keyof BoardFilters, v: string) => setF((p) => ({ ...p, [k]: v || undefined }))
-  const hasFilters = Object.values(f).some(Boolean)
-
-  function toggleSort(key: SortKey) {
-    setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "company" ? "asc" : "desc" }))
-  }
-
+export function CsvButton({ apps, stages, cvs }: { apps: Application[]; stages: Stage[]; cvs: CvVersion[] }) {
   function exportCsv() {
+    const stageName = new Map(stages.map((s) => [s.id, s.name]))
+    const cvName = new Map(cvs.map((c) => [c.id, c.name]))
     const csv = toCsv(
       ["Ngày nộp", "Công ty", "Vị trí", "Vòng", "Nguồn", "Bản CV", "Lương", "Địa điểm", "Link JD", "Việc tiếp", "Hạn", "Điểm phù hợp"],
-      rows.map((a) => [
+      apps.map((a) => [
         a.applied_at,
         a.company,
         a.position,
@@ -84,56 +70,25 @@ export function TableView({ apps, stages, cvs, onMove, today }: Props) {
   }
 
   return (
+    <Button variant="outline" size="lg" onClick={exportCsv} disabled={!apps.length}>
+      <Download /> CSV
+    </Button>
+  )
+}
+
+/** Renders the apps it is given; filtering happens in the board. */
+export function TableView({ apps, stages, cvs, onMove, today }: Props) {
+  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "applied_at", dir: "desc" })
+  const stageName = useMemo(() => new Map(stages.map((s) => [s.id, s.name])), [stages])
+  const cvName = useMemo(() => new Map(cvs.map((c) => [c.id, c.name])), [cvs])
+  const rows = useMemo(() => sortApps(apps, sort.key, sort.dir), [apps, sort])
+
+  function toggleSort(key: SortKey) {
+    setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "company" ? "asc" : "desc" }))
+  }
+
+  return (
     <div className="space-y-3">
-      <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto] xl:grid-cols-[1fr_repeat(5,auto)_auto]">
-        <div className="relative sm:col-span-3 xl:col-span-1">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            aria-label="Tìm kiếm"
-            placeholder="Tìm công ty, vị trí, nội dung JD…"
-            className="h-9 pl-8"
-            value={f.q ?? ""}
-            onChange={(e) => set("q", e.target.value)}
-          />
-        </div>
-        <div className="grid grid-cols-3 gap-2 sm:col-span-3 xl:col-span-3">
-          <NativeSelect aria-label="Lọc theo vòng" value={f.stageId ?? ""} onChange={(e) => set("stageId", e.target.value)}>
-            <option value="">Mọi vòng</option>
-            {stages.map((s) => (
-              <option key={s.id} value={s.id}>{s.name}</option>
-            ))}
-          </NativeSelect>
-          <NativeSelect aria-label="Lọc theo nguồn" value={f.source ?? ""} onChange={(e) => set("source", e.target.value)}>
-            <option value="">Mọi nguồn</option>
-            {sources.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </NativeSelect>
-          <NativeSelect aria-label="Lọc theo CV" value={f.cvId ?? ""} onChange={(e) => set("cvId", e.target.value)}>
-            <option value="">Mọi CV</option>
-            {cvs.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </NativeSelect>
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:col-span-2 xl:col-span-2">
-          <Input type="date" aria-label="Nộp từ ngày" className="h-9" value={f.from ?? ""} onChange={(e) => set("from", e.target.value)} />
-          <Input type="date" aria-label="Nộp đến ngày" className="h-9" value={f.to ?? ""} onChange={(e) => set("to", e.target.value)} />
-        </div>
-        <div className="flex gap-2">
-          {hasFilters && (
-            <Button variant="ghost" size="lg" onClick={() => setF({})}>
-              <X /> Xoá lọc
-            </Button>
-          )}
-          <Button variant="outline" size="lg" onClick={exportCsv} disabled={!rows.length}>
-            <Download /> CSV
-          </Button>
-        </div>
-      </div>
-
-      <p className="text-xs text-muted-foreground">{rows.length} / {apps.length} đơn</p>
-
       {/* Phone: cards */}
       <ul className="space-y-2 sm:hidden">
         {rows.map((a) => (
